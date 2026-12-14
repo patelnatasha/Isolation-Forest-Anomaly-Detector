@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentinel | Anomaly Detection Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">S</span><span>SENTINEL<span class="brand-sub">ML STUDIO</span></span></a>
+  <div class="top-right"><span class="live-dot"></span> LOCAL ANALYSIS ENGINE <span class="version">v1.0</span></div>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div class="eyebrow"><span></span> UNSUPERVISED MACHINE LEARNING</div>
+    <h1>Find the signal<br><em>inside the noise.</em></h1>
+    <p>Explore unusual patterns in your data with an interactive Isolation Forest model. Upload a CSV, tune the model, and investigate outliers instantly.</p>
+  </section>
+
+  <section class="workspace">
+    <aside class="panel controls">
+      <div class="panel-heading"><div><span class="step">01</span><h2>Data & model</h2></div><span class="status-pill">CONFIGURE</span></div>
+      <label class="field-label">CHOOSE A DATASET</label>
+      <div class="select-wrap"><select id="exampleSelect"><option value="">Select an example…</option></select></div>
+      <div class="or-divider"><span>OR UPLOAD YOUR OWN</span></div>
+      <label class="upload-zone" for="csvFile" id="uploadZone">
+        <span class="upload-icon">↑</span><strong>Drop a CSV here</strong><span>or browse files · max 16 MB</span>
+        <input type="file" id="csvFile" accept=".csv">
+      </label>
+      <div id="fileName" class="file-name">No file selected</div>
+      <div class="divider"></div>
+      <div class="panel-heading compact"><div><span class="step">02</span><h2>Model parameters</h2></div></div>
+      <div class="control-group">
+        <div class="range-title"><label for="contamination">Contamination</label><output id="contaminationValue">5%</output></div>
+        <input id="contamination" type="range" min="0.01" max="0.30" step="0.01" value="0.05">
+        <div class="range-hints"><span>1% · fewer outliers</span><span>30% · more outliers</span></div>
+        <p class="help">Expected proportion of anomalies in the dataset.</p>
+      </div>
+      <div class="control-group">
+        <div class="range-title"><label for="estimators">Number of estimators</label><output id="estimatorsValue">200</output></div>
+        <input id="estimators" type="range" min="50" max="500" step="25" value="200">
+        <div class="range-hints"><span>50 · faster</span><span>500 · more stable</span></div>
+        <p class="help">Number of randomized trees in the forest.</p>
+      </div>
+      <div class="divider"></div>
+      <div class="panel-heading compact"><div><span class="step">03</span><h2>Plot dimensions</h2></div></div>
+      <label class="field-label" for="xFeature">X-AXIS FEATURE</label><div class="select-wrap"><select id="xFeature" disabled><option>Load data first</option></select></div>
+      <label class="field-label" for="yFeature">Y-AXIS FEATURE</label><div class="select-wrap"><select id="yFeature" disabled><option>Load data first</option></select></div>
+      <button id="runBtn" class="primary-btn" disabled><span>Run anomaly detection</span><b>↗</b></button>
+      <p class="privacy-note">◈ Your data is processed by this app and is not stored.</p>
+    </aside>
+
+    <section class="results">
+      <div class="results-top">
+        <div><span class="step">LIVE ANALYSIS</span><h2>Detection overview</h2></div>
+        <span id="runStatus" class="run-status">WAITING FOR DATA</span>
+      </div>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span>✳</span></div>
+        <h3>Your data story starts here.</h3><p>Choose an example dataset or upload a CSV to generate your first anomaly map.</p>
+        <div class="empty-tags"><span>Isolation Forest</span><span>Interactive Plotly</span><span>CSV analysis</span></div>
+      </div>
+      <div id="dashboard" class="hidden">
+        <div class="metric-grid">
+          <article class="metric-card"><span>TOTAL RECORDS</span><strong id="totalMetric">—</strong><small>Rows analyzed</small></article>
+          <article class="metric-card anomaly-card"><span>ANOMALIES FOUND</span><strong id="anomalyMetric">—</strong><small id="anomalySub">Flagged outliers</small></article>
+          <article class="metric-card"><span>NORMAL RECORDS</span><strong id="normalMetric">—</strong><small>Within expected pattern</small></article>
+          <article class="metric-card"><span>ANOMALY RATE</span><strong id="rateMetric">—</strong><small>Share of analyzed rows</small></article>
+        </div>
+        <div class="chart-card">
+          <div class="chart-heading"><div><h3>Feature distribution map</h3><p id="chartSubtitle">Normal records vs detected anomalies</p></div><span class="chart-badge">2D SCATTER</span></div>
+          <div id="scatterPlot"></div>
+          <div class="legend"><span><i class="normal-dot"></i> Normal</span><span><i class="anomaly-dot"></i> Anomaly</span><span class="legend-note">Hover over a point for its score and row number</span></div>
+        </div>
+        <div class="bottom-grid">
+          <div class="chart-card score-card"><div class="chart-heading"><div><h3>Anomaly score spread</h3><p>Higher score = more unusual</p></div></div><div id="scorePlot"></div></div>
+          <div class="insight-card"><span class="insight-icon">✦</span><h3>Model insight</h3><p id="insightText">—</p><div class="insight-stat"><span>MEAN ANOMALY SCORE</span><strong id="meanScore">—</strong></div><div class="insight-stat"><span>ROWS SKIPPED</span><strong id="droppedRows">—</strong></div></div>
+        </div>
+        <div class="chart-card table-card"><div class="chart-heading"><div><h3>Record inspection</h3><p>First 100 analyzed records</p></div><span id="tableCount" class="chart-badge">0 ROWS</span></div><div class="table-scroll"><table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div></div>
+      </div>
+      <div id="errorBox" class="error-box hidden"></div>
+    </section>
+  </section>
+  <footer><span> SENTINEL · ISOLATION FOREST LAB</span><span>Built with Flask · scikit-learn · Plotly.js</span></footer>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
